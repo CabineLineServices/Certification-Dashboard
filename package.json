@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "echo 'Building Laravel for Vercel' && mkdir -p public/build",
+        "build": "vite build",
         "dev": "vite"
     },
     "devDependencies": {
