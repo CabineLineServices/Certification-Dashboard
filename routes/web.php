@@ -29,6 +29,91 @@ Route::get('/seed-data', function () {
     }
 });
 
+// Public CORS-enabled API Overview for Aerocabin Real-time Sync
+Route::match(['get', 'options'], '/api/overview', function () {
+    $today = \Carbon\Carbon::today();
+
+    $totalEmployees = \App\Models\User::where('role', 'employee')->count();
+    $totalCertifications = \App\Models\Certification::count();
+
+    $employees = \App\Models\User::where('role', 'employee')->with('certifications')->get();
+    $totalAchievements = $employees->sum('training_achievement');
+    $avgAchievement = $totalEmployees > 0 ? round($totalAchievements / $totalEmployees, 1) : 100.0;
+
+    $expiringCount = \App\Models\Certification::whereNotNull('expiry_date')
+        ->whereDate('expiry_date', '>=', $today)
+        ->whereDate('expiry_date', '<=', $today->copy()->addDays(60))
+        ->count();
+
+    $expiredCount = \App\Models\Certification::whereNotNull('expiry_date')
+        ->whereDate('expiry_date', '<', $today)
+        ->count();
+
+    $activeCount = \App\Models\Certification::where(function ($q) use ($today) {
+        $q->whereNull('expiry_date')
+          ->orWhereDate('expiry_date', '>', $today->copy()->addDays(60));
+    })->count();
+
+    // Top 6 modules
+    $certificateTypes = \App\Models\Certification::select('certificate_name')
+        ->selectRaw('COUNT(*) as total_count')
+        ->groupBy('certificate_name')
+        ->orderBy('total_count', 'desc')
+        ->take(6)
+        ->get();
+
+    $moduleLabels = $certificateTypes->pluck('certificate_name')->toArray();
+    $moduleCounts = $certificateTypes->pluck('total_count')->toArray();
+
+    // Actionable highlights (Expiring & Expired items)
+    $highlights = \App\Models\Certification::with('user')
+        ->whereNotNull('expiry_date')
+        ->whereDate('expiry_date', '<=', $today->copy()->addDays(60))
+        ->orderBy('expiry_date', 'asc')
+        ->take(10)
+        ->get()
+        ->map(function ($cert) use ($today) {
+            $daysLeft = (int) $today->diffInDays(\Carbon\Carbon::parse($cert->expiry_date), false);
+            return [
+                'name' => $cert->user->name ?? 'Teknisi',
+                'id' => $cert->user->employee_number ?? $cert->user_id,
+                'cert' => $cert->certificate_name,
+                'expiry' => $cert->expiry_date,
+                'daysLeft' => $daysLeft,
+                'status' => $daysLeft <= 0 ? 'danger' : 'warning',
+                'dept' => $cert->user->unit ?? 'Maintenance'
+            ];
+        });
+
+    $data = [
+        'title' => "LCU Certification & Training",
+        'stats' => [
+            'totalEmployees' => $totalEmployees,
+            'totalCertifications' => $totalCertifications,
+            'activeCount' => $activeCount,
+            'expiringCount' => $expiringCount,
+            'expiredCount' => $expiredCount,
+            'avgAchievement' => $avgAchievement
+        ],
+        'chartDistribution' => [
+            'labels' => ['Aktif (>60 Hari)', 'Warning (≤60 Hari)', 'Expired (<0 Hari)'],
+            'data' => [$activeCount, $expiringCount, $expiredCount],
+            'colors' => ['#10b981', '#f59e0b', '#f43f5e']
+        ],
+        'chartModules' => [
+            'labels' => !empty($moduleLabels) ? $moduleLabels : ['Human Factor', 'SMS', 'EASA Part 145', 'CASR Part 145', 'Fuel Tank Safety', 'Quality System'],
+            'data' => !empty($moduleCounts) ? $moduleCounts : [312, 298, 265, 240, 220, 195],
+            'color' => '#38bdf8'
+        ],
+        'highlights' => $highlights->values()->toArray()
+    ];
+
+    return response()->json(['success' => true, 'data' => $data])
+        ->header('Access-Control-Allow-Origin', '*')
+        ->header('Access-Control-Allow-Methods', 'GET, OPTIONS')
+        ->header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+});
+
 // Redirect root to login / dashboard
 Route::get('/', function () {
     return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
