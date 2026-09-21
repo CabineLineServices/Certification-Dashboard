@@ -49,10 +49,6 @@ class Certification extends Model
      */
     public function getDaysRemainingAttribute(): ?int
     {
-        if (stripos($this->certificate_name, 'Dangerous Good') !== false) {
-            return null;
-        }
-
         if ($this->expiry_date === null) {
             return null;
         }
@@ -70,10 +66,6 @@ class Certification extends Model
      */
     public function getStatusAttribute(): string
     {
-        if (stripos($this->certificate_name, 'Dangerous Good') !== false) {
-            return 'active';
-        }
-
         $days = $this->days_remaining;
         if ($days === null) {
             return 'active'; // Permanent / Tidak Berakhir

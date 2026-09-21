@@ -82,7 +82,7 @@ class CertificationController extends Controller
         $validated = $request->validate([
             'user_id' => ['required', 'exists:users,id'],
             'certificate_name' => ['required', 'string', 'max:255'],
-            'expiry_date' => ['required', 'date'],
+            'expiry_date' => ['nullable', 'date'],
             'certificate_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ]);
 
@@ -111,13 +111,13 @@ class CertificationController extends Controller
     {
         $validated = $request->validate([
             'certificate_name' => ['required', 'string', 'max:255'],
-            'expiry_date' => ['required', 'date'],
+            'expiry_date' => ['nullable', 'date'],
             'renewal_notes' => ['nullable', 'string', 'max:1000'],
             'certificate_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ]);
 
         $oldExpiry = $certification->expiry_date ? $certification->expiry_date->format('Y-m-d') : null;
-        $newExpiry = Carbon::parse($validated['expiry_date'])->format('Y-m-d');
+        $newExpiry = !empty($validated['expiry_date']) ? Carbon::parse($validated['expiry_date'])->format('Y-m-d') : null;
 
         if ($request->hasFile('certificate_file')) {
             // Delete old file if exists
@@ -130,7 +130,7 @@ class CertificationController extends Controller
         DB::transaction(function () use ($certification, $validated, $oldExpiry, $newExpiry) {
             $updateData = [
                 'certificate_name' => $validated['certificate_name'],
-                'expiry_date' => $validated['expiry_date'],
+                'expiry_date' => $validated['expiry_date'] ?? null,
                 'excel_status' => null, // Reset Excel override so live date calculation takes effect
             ];
 

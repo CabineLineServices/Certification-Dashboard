@@ -101,10 +101,27 @@ class SecurityAndRoleAccessTest extends TestCase
         $response = $this->post('/certifications', [
             'user_id' => '',
             'certificate_name' => '',
+        ]);
+
+        $response->assertSessionHasErrors(['user_id', 'certificate_name']);
+    }
+
+    public function test_certification_creation_without_expiry_date_creates_permanent_status(): void
+    {
+        $this->actingAs($this->superAdmin);
+
+        $response = $this->post('/certifications', [
+            'user_id' => $this->regularEmployee->id,
+            'certificate_name' => 'Permanent Cert Test',
             'expiry_date' => '',
         ]);
 
-        $response->assertSessionHasErrors(['user_id', 'certificate_name', 'expiry_date']);
+        $response->assertRedirect('/certifications');
+        $this->assertDatabaseHas('certifications', [
+            'user_id' => $this->regularEmployee->id,
+            'certificate_name' => 'Permanent Cert Test',
+            'expiry_date' => null,
+        ]);
     }
 
     /**
