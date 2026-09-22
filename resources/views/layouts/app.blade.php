@@ -143,8 +143,12 @@
             <div class="p-3.5 border-t border-slate-800/80 bg-slate-900/40">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center space-x-3 overflow-hidden">
-                        <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-xs text-indigo-400 flex-shrink-0">
-                            {{ substr(auth()->user()->name, 0, 1) }}
+                        <div class="w-12 h-12 rounded-full bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center font-bold text-sm text-indigo-400 flex-shrink-0 shadow-lg shadow-black/20">
+                            @if(auth()->user()->profile_photo_url)
+                                <img src="{{ auth()->user()->profile_photo_url }}" alt="Foto profil {{ auth()->user()->name }}" class="w-full h-full object-cover">
+                            @else
+                                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                            @endif
                         </div>
                         <div class="truncate">
                             <p class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</p>
@@ -182,8 +186,12 @@
                     </div>
 
                     <a href="{{ route('profile') }}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-800/40 hover:bg-slate-800 border border-slate-700/60 transition-colors">
-                        <div class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-xs">
-                            {{ substr(auth()->user()->name, 0, 1) }}
+                        <div class="w-11 h-11 rounded-xl bg-indigo-500/20 text-indigo-400 overflow-hidden flex items-center justify-center font-bold text-sm shadow-lg shadow-black/20">
+                            @if(auth()->user()->profile_photo_url)
+                                <img src="{{ auth()->user()->profile_photo_url }}" alt="Foto profil {{ auth()->user()->name }}" class="w-full h-full object-cover">
+                            @else
+                                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                            @endif
                         </div>
                         <span class="text-sm font-medium text-slate-200 hidden md:inline">{{ auth()->user()->name }}</span>
                     </a>

@@ -22,6 +22,7 @@ class User extends Authenticatable
         'unit',
         'role',
         'job_title',
+        'profile_photo_path',
         'password',
     ];
 
@@ -36,6 +37,13 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function getProfilePhotoUrlAttribute(): ?string
+    {
+        return $this->profile_photo_path
+            ? route('profile.photo.file', ['path' => $this->profile_photo_path])
+            : null;
     }
 
     public function certifications()

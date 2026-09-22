@@ -8,6 +8,16 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+
+Route::get('/profile-photo/{path}', function (string $path) {
+    abort_unless(str_starts_with($path, 'profile-photos/'), 404);
+
+    $disk = Storage::disk('public');
+    abort_unless($disk->exists($path), 404);
+
+    return $disk->response($path);
+})->where('path', 'profile-photos/.*')->name('profile.photo.file');
 
 // Temporary one-click database seeder route for Vercel
 Route::get('/seed-data', function () {
@@ -130,6 +140,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/profile', [AuthController::class, 'showProfile'])->name('profile');
     Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/profile/photo', [AuthController::class, 'uploadProfilePhoto'])->name('profile.photo');
     Route::put('/profile/password', [AuthController::class, 'updatePassword'])->name('profile.password');
 
     // Superadmin (LCU) Routes

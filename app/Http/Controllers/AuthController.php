@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -67,6 +69,36 @@ class AuthController extends Controller
         $user->update($validated);
 
         return back()->with('success', 'Profil Anda berhasil diperbarui.');
+    }
+
+    public function uploadProfilePhoto(Request $request)
+    {
+        $request->validate([
+            'profile_photo' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+        ], [
+            'profile_photo.image' => 'File harus berupa gambar.',
+            'profile_photo.max' => 'Ukuran foto maksimal 2 MB.',
+            'profile_photo.mimes' => 'Format foto harus JPG, PNG, atau WebP.',
+        ]);
+
+        $user = Auth::user();
+
+        if (!Schema::hasColumn('users', 'profile_photo_path')) {
+            return back()->withErrors([
+                'profile_photo' => 'Database belum memiliki kolom foto profil. Jalankan migration terbaru atau tambahkan kolom profile_photo_path pada tabel users.',
+            ]);
+        }
+
+        $oldPhoto = $user->profile_photo_path;
+        $path = $request->file('profile_photo')->store('profile-photos', 'public');
+
+        $user->update(['profile_photo_path' => $path]);
+
+        if ($oldPhoto) {
+            Storage::disk('public')->delete($oldPhoto);
+        }
+
+        return back()->with('success', 'Foto profil berhasil diperbarui.');
     }
 
     public function updatePassword(Request $request)
